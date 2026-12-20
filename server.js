@@ -186,7 +186,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     if (url.pathname === '/' || url.pathname === '/index.html') {
-      res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8', 'Cache-Control': 'no-store, must-revalidate' });
       return res.end(indexHtml);
     }
     if (url.pathname === '/health') return sendJson(res, { ok: true, db: pool ? 'postgres' : 'memory' });

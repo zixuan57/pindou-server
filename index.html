@@ -1497,7 +1497,7 @@ const DEMO_TOTAL = 5;
 
 let authKey = localStorage.getItem('dou_key') || '';
 let remainingCredits = null;
-let unlockedHashes = new Set(JSON.parse(sessionStorage.getItem('dou_unlocked') || '[]'));
+let unlockedHashes = new Set(JSON.parse(sessionStorage.getItem('dou_unlocked_v2') || '[]'));
 
 function currentPatternHash() {
   if (!last) return '';
@@ -1601,7 +1601,7 @@ async function attemptUnlockCurrentPattern() {
     }
     remainingCredits = res.remaining;
     unlockedHashes.add(h);
-    sessionStorage.setItem('dou_unlocked', JSON.stringify([...unlockedHashes]));
+    sessionStorage.setItem('dou_unlocked_v2', JSON.stringify([...unlockedHashes]));
     updateKeyBadge();
     closeKeyModal();
     setViewMode('full');
