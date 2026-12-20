@@ -1274,15 +1274,21 @@ function triggerDownload(blob, name) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
 }
+function exportGuard() {
+  if (!last) return false;
+  if (viewMode === 'full' && unlockedHashes.has(currentPatternHash())) return true;
+  attemptUnlockCurrentPattern();
+  return false;
+}
 $('dlPng').onclick = () => {
-  if (!last) return;
+  if (!exportGuard()) return;
   $('preview').toBlob(b => {
     if (!b) { showNotice('导出失败，请适当调小格数。', true); return; }
     triggerDownload(b, `拼豆图纸-${last.W}x${last.H}.png`);
   }, 'image/png');
 };
 $('dlBoards').onclick = () => {
-  if (!last) return;
+  if (!exportGuard()) return;
   const { W, H } = last, cols = Math.ceil(W / boardSize), rows = Math.ceil(H / boardSize), total = cols * rows;
   let i = 0;
   const next = () => {
@@ -1298,14 +1304,14 @@ $('dlBoards').onclick = () => {
   next();
 };
 $('dlCsv').onclick = () => {
-  if (!last) return;
+  if (!exportGuard()) return;
   const rows = [['色号', '参考色', '用量(颗)', '建议多备10%']];
   for (const [bi, n] of [...last.counts.entries()].sort((a, b) => b[1] - a[1])) {
     rows.push([BEADS[bi].code, BEADS[bi].hex, n, Math.ceil(n * 1.1)]);
   }
   triggerDownload(new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `拼豆清单-${last.W}x${last.H}.csv`);
 };
-$('btnPrint').onclick = () => { if (last) window.print(); };
+$('btnPrint').onclick = () => { if (exportGuard()) window.print(); };
 
 /* ===== 微信头像式裁切框 ===== */
 const crop = {
@@ -1562,7 +1568,7 @@ function closeKeyModal() { $('keyModal').classList.remove('open'); }
 $('openKeyBtn').onclick = () => openKeyModal(false);
 $('keyClose').onclick = closeKeyModal;
 $('keyModal').onclick = e => { if (e.target === $('keyModal')) closeKeyModal(); };
-$('fillDemoKey').onclick = () => { $('keyInput').value = DEMO_KEY; $('keyErr').textContent = ''; };
+if ($('fillDemoKey')) $('fillDemoKey').onclick = () => { $('keyInput').value = DEMO_KEY; $('keyErr').textContent = ''; };
 
 $('keyCheckBtn').onclick = async () => {
   const code = $('keyInput').value.trim().toUpperCase();
