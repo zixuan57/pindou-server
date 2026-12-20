@@ -266,6 +266,33 @@
   }
 
   .preset-btn span { display: block; font-size: 10px; font-weight: 400; opacity: .82; margin-top: 1px; }
+  .inline-size-dock {
+    display: none;
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: var(--soft);
+    border: 1.5px solid var(--primary-border);
+    border-radius: var(--r-md);
+  }
+  body.has-img .inline-size-dock { display: block; }
+  .inline-size-dock .ctrl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; }
+  .inline-size-dock .ctrl-head label { font-weight: 700; color: var(--ink); }
+  .inline-size-dock .ctrl-head .val { font-weight: 700; color: var(--primary); font-size: 13px; }
+  .size-stepper { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .step-btn { width: 36px; height: 36px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 9px; font-size: 19px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-btn:active { background: var(--primary-soft); border-color: var(--primary-border); }
+  .size-num { width: 60px; height: 36px; border: 1.5px solid var(--line); border-radius: 9px; text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; flex-shrink: 0; }
+  .size-num:focus { outline: none; border-color: var(--primary); }
+  .size-stepper input[type="range"] { flex: 1; margin: 0; min-width: 80px; }
+  .size-meta { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .size-meta strong { color: var(--primary); font-weight: 700; }
+  body.has-img #canvasStage { display: flex; justify-content: center; align-items: center; }
+  body.has-img #canvasStage canvas, body.has-img #canvasStage img { max-height: 54vh; width: auto; max-width: 100%; }
+  body.has-img #canvasStage canvas.fit-actual { max-height: none; width: auto; max-width: none; }
+  @media (max-width: 860px) {
+    .inline-size-dock { position: sticky; bottom: 8px; z-index: 25; box-shadow: 0 8px 24px rgba(43,35,30,0.12); background: rgba(252,250,247,0.97); backdrop-filter: blur(6px); }
+    body.has-img #canvasStage canvas, body.has-img #canvasStage img { max-height: 46vh; }
+  }
   .scene-tip {
     font-size: 11px; color: var(--primary); background: var(--primary-soft);
     border: 1px solid var(--primary-border); border-radius: 8px;
@@ -382,16 +409,7 @@
     </section>
 
     <section class="panel">
-      <div class="ctrl">
-        <div class="ctrl-head"><label for="size">做什么用（成品大小）</label><span class="val" id="sizeVal">52 格 · 13.5cm</span></div>
-        <div class="preset-row" id="scenePresets">
-          <button type="button" class="preset-btn" data-scene="keychain">包包挂件<span>约 7cm</span></button>
-          <button type="button" class="preset-btn active" data-scene="stand">桌面摆件<span>约 13cm</span></button>
-          <button type="button" class="preset-btn" data-scene="frame">相框挂画<span>约 27cm</span></button>
-        </div>
-        <div class="scene-tip" id="sceneTip">💡 传统缩图做 7cm 挂件易糊，后期接入 <strong>AI Q版重绘（预留接口）</strong> 可直接生成清晰萌系大头图！</div>
-        <input type="range" id="size" min="14" max="156" value="52" style="margin-top:4px">
-      </div>
+
 
       <div class="ctrl">
         <div class="ctrl-head"><label for="colors">颜色数量</label><span class="val" id="colorsVal">32 色</span></div>
@@ -472,6 +490,23 @@
     <div class="canvas-stage" id="canvasStage">
       <canvas id="preview"></canvas>
       <img id="origPreview" alt="上传原图预览">
+    </div>
+
+    <div class="inline-size-dock" id="inlineSizeDock">
+      <div class="ctrl-head"><label for="size">画布格数（紧贴预览，边调边看）</label><span class="val" id="sizeVal">52 格 · 约 13.5cm</span></div>
+      <div class="size-stepper">
+        <button type="button" class="step-btn" id="sizeMinus" aria-label="减少格数">−</button>
+        <input type="range" id="size" min="14" max="200" value="52">
+        <button type="button" class="step-btn" id="sizePlus" aria-label="增加格数">+</button>
+        <input type="number" class="size-num" id="sizeNum" min="14" max="200" value="52" aria-label="横向格数">
+      </div>
+      <div class="preset-row" id="scenePresets" style="margin-top:8px">
+        <button type="button" class="preset-btn" data-scene="keychain">包包挂件<span>约 7cm</span></button>
+        <button type="button" class="preset-btn active" data-scene="stand">桌面摆件<span>约 13cm</span></button>
+        <button type="button" class="preset-btn" data-scene="frame">相框挂画<span>约 27cm</span></button>
+      </div>
+      <div class="size-meta" id="sizeMeta">预计成品：<strong>约 13.5 × 13.5 cm</strong> · 需 <strong>1 块豆板</strong></div>
+      <div class="scene-tip" id="sceneTip">💡 当前格子较少，复杂手势或蕾丝可能看不清。你可以点 <strong>+ / −</strong> 慢慢加大格数，边看预览边找到「清晰度」和「成品大小」的平衡点；如果只想保留大头，也可以点「裁切头像」。</div>
     </div>
 
     <div class="unlock-bar" id="unlockBar">
@@ -663,10 +698,28 @@ function sceneTargetW(scene) {
   if (boardSize === 52) return scene === 'keychain' ? 28 : (scene === 'stand' ? 52 : 104);
   return scene === 'keychain' ? 14 : (scene === 'stand' ? 26 : 52);
 }
-function updateSizeLabel(w) {
-  const cm = ((w * mmPerBead()) / 10).toFixed(1);
-  $('sizeVal').textContent = `${w} 格 · 约 ${cm}cm`;
-  $('sceneTip').style.display = (w <= (boardSize === 52 ? 34 : 18)) ? 'block' : 'none';
+function updateSizeLabel(w, h) {
+  const clamped = Math.min(200, Math.max(14, parseInt(w, 10) || 52));
+  let estH = h;
+  if (!estH) {
+    if (img && img.naturalWidth > 0) {
+      estH = Math.max(1, Math.round(clamped * img.naturalHeight / img.naturalWidth));
+    } else {
+      estH = clamped;
+    }
+  }
+  const mm = mmPerBead();
+  const cmW = ((clamped * mm) / 10).toFixed(1);
+  const cmH = ((estH * mm) / 10).toFixed(1);
+  const boardsX = Math.ceil(clamped / boardSize);
+  const boardsY = Math.ceil(estH / boardSize);
+  const boardsTotal = boardsX * boardsY;
+  $('sizeVal').textContent = `${clamped}×${estH} 格 · 约 ${cmW}×${cmH}cm`;
+  if ($('sizeNum') && document.activeElement !== $('sizeNum')) $('sizeNum').value = clamped;
+  if ($('sizeMeta')) {
+    $('sizeMeta').innerHTML = `预计成品：<strong>约 ${cmW} × ${cmH} cm</strong> · 需 <strong>${boardsTotal} 块豆板</strong>（${boardsX}×${boardsY}）`;
+  }
+  $('sceneTip').style.display = (clamped <= (boardSize === 52 ? 34 : 18)) ? 'block' : 'none';
 }
 
 function syncPresetBtns(w) {
@@ -773,12 +826,22 @@ function scheduleGen() {
   clearTimeout(debTimer);
   debTimer = setTimeout(generate, 90);
 }
-$('size').oninput = () => {
-  const w = parseInt($('size').value, 10);
+function applyManualSize(rawW) {
+  const w = Math.min(200, Math.max(14, parseInt(rawW, 10) || 52));
+  $('size').value = w;
+  $('sizeNum').value = w;
   activeScene = '';
   syncPresetBtns(w);
   scheduleGen();
+}
+$('size').oninput = () => applyManualSize($('size').value);
+$('sizeNum').oninput = () => {
+  const val = parseInt($('sizeNum').value, 10);
+  if (!Number.isNaN(val) && val >= 14 && val <= 200) applyManualSize(val);
 };
+$('sizeNum').onblur = () => applyManualSize($('sizeNum').value);
+$('sizeMinus').onclick = () => applyManualSize(parseInt($('size').value, 10) - 1);
+$('sizePlus').onclick = () => applyManualSize(parseInt($('size').value, 10) + 1);
 $('colors').oninput = () => { $('colorsVal').textContent = $('colors').value + ' 色'; scheduleGen(); };
 $('brightness').oninput = () => { $('brightnessVal').textContent = $('brightness').value; scheduleGen(); };
 $('bgTol').oninput = () => { $('bgTolVal').textContent = $('bgTol').value; scheduleGen(); };
@@ -1096,6 +1159,7 @@ function generate() {
   }
   if (highlighted >= 0 && !counts.has(highlighted)) highlighted = -1;
   last = { W, H, grid, counts, totalBeads, removedBg };
+  updateSizeLabel(W, H);
   draw();
 }
 
