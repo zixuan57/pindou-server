@@ -514,10 +514,10 @@
         <canvas id="sampleCanvas" width="210" height="210"></canvas>
         <div class="unlock-text">
           <h3>无水印高清效果图（已隐藏色号）</h3>
-          <p>预览与调参免费不限次；确认满意后点右侧解锁（同图24小时内重下免扣次）。</p>
+          <p>预览与调参免费；输入时效卡密激活后，有效期内不限次生成与导出完整图纸。</p>
         </div>
       </div>
-      <button type="button" class="btn btn-primary" id="btnUnlockDemo">解锁带色号图纸（扣1次）</button>
+      <button type="button" class="btn btn-primary" id="btnUnlockDemo">解锁带色号图纸</button>
     </div>
 
     <div class="stats-grid" id="statsGrid">
@@ -581,16 +581,16 @@
       <h3>🔑 输入卡密解锁导出</h3>
       <button type="button" class="crop-close" id="keyClose" aria-label="关闭">×</button>
     </div>
-    <p>上传图片、调整尺寸和看无字效果图均<strong>免费不限次</strong>；仅解锁带色号完整图纸/导出清单时扣除 1 次额度，同一张图 24 小时内重新查看不重复扣次。</p>
+    <p>上传图片、自由调尺寸和看无字效果图均<strong>免费</strong>；卡密从<strong>首次解锁</strong>开始计时（如 24 小时 / 48 小时 / 1 周），时限内<strong>无限生成与导出</strong>带色号图纸和材料清单。</p>
     <input type="text" class="key-input" id="keyInput" placeholder="例如 DOU-XXXX-XXXX" autocomplete="off">
     <div class="key-err" id="keyErr"></div>
     <div class="key-meta" id="keyMeta" style="display:none"></div>
     <div class="key-actions">
-      <button type="button" class="btn btn-ghost" id="keyCheckBtn">查询次数</button>
+      <button type="button" class="btn btn-ghost" id="keyCheckBtn">查询有效期</button>
       <button type="button" class="btn btn-primary" id="keyConfirmBtn">确认解锁</button>
     </div>
     <div class="demo-chip">
-      输入购买的卡密即可解锁带色号图纸
+      <button type="button" id="keyClearBtn" style="border:none;background:none;color:var(--muted);font-size:11px;cursor:pointer;text-decoration:underline">清除当前设备保存的卡密</button>
     </div>
   </div>
 </div>
@@ -1338,44 +1338,47 @@ function triggerDownload(blob, name) {
   document.body.appendChild(a); a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
 }
-function exportGuard() {
-  if (!last) return false;
-  if (viewMode === 'full' && unlockedHashes.has(currentPatternHash())) return true;
-  attemptUnlockCurrentPattern();
-  return false;
-}
 $('dlPng').onclick = () => {
-  if (!exportGuard()) return;
-  $('preview').toBlob(b => {
-    if (!b) { showNotice('导出失败，请适当调小格数。', true); return; }
-    triggerDownload(b, `拼豆图纸-${last.W}x${last.H}.png`);
-  }, 'image/png');
+  if (!last) return;
+  requireServerAuth(() => {
+    $('preview').toBlob(b => {
+      if (!b) { showNotice('导出失败，请适当调小格数。', true); return; }
+      triggerDownload(b, `拼豆图纸-${last.W}x${last.H}.png`);
+    }, 'image/png');
+  });
 };
 $('dlBoards').onclick = () => {
-  if (!exportGuard()) return;
-  const { W, H } = last, cols = Math.ceil(W / boardSize), rows = Math.ceil(H / boardSize), total = cols * rows;
-  let i = 0;
-  const next = () => {
-    if (i >= total) return;
-    const r = Math.floor(i / cols), c = i % cols;
-    const sx = c * boardSize, sy = r * boardSize;
-    const sw = Math.min(boardSize, W - sx), sh = Math.min(boardSize, H - sy);
-    const t = document.createElement('canvas');
-    renderGrid(t, sx, sy, sw, sh, 48, true, true, true);
-    i++;
-    t.toBlob(b => { if (b) triggerDownload(b, `拼豆分板-R${r+1}C${c+1}.png`); setTimeout(next, 260); }, 'image/png');
-  };
-  next();
+  if (!last) return;
+  requireServerAuth(() => {
+    const { W, H } = last, cols = Math.ceil(W / boardSize), rows = Math.ceil(H / boardSize), total = cols * rows;
+    let i = 0;
+    const next = () => {
+      if (i >= total) return;
+      const r = Math.floor(i / cols), c = i % cols;
+      const sx = c * boardSize, sy = r * boardSize;
+      const sw = Math.min(boardSize, W - sx), sh = Math.min(boardSize, H - sy);
+      const t = document.createElement('canvas');
+      renderGrid(t, sx, sy, sw, sh, 48, true, true, true);
+      i++;
+      t.toBlob(b => { if (b) triggerDownload(b, `拼豆分板-R${r+1}C${c+1}.png`); setTimeout(next, 260); }, 'image/png');
+    };
+    next();
+  });
 };
 $('dlCsv').onclick = () => {
-  if (!exportGuard()) return;
-  const rows = [['色号', '参考色', '用量(颗)', '建议多备10%']];
-  for (const [bi, n] of [...last.counts.entries()].sort((a, b) => b[1] - a[1])) {
-    rows.push([BEADS[bi].code, BEADS[bi].hex, n, Math.ceil(n * 1.1)]);
-  }
-  triggerDownload(new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `拼豆清单-${last.W}x${last.H}.csv`);
+  if (!last) return;
+  requireServerAuth(() => {
+    const rows = [['色号', '参考色', '用量(颗)', '建议多备10%']];
+    for (const [bi, n] of [...last.counts.entries()].sort((a, b) => b[1] - a[1])) {
+      rows.push([BEADS[bi].code, BEADS[bi].hex, n, Math.ceil(n * 1.1)]);
+    }
+    triggerDownload(new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }), `拼豆清单-${last.W}x${last.H}.csv`);
+  });
 };
-$('btnPrint').onclick = () => { if (exportGuard()) window.print(); };
+$('btnPrint').onclick = () => {
+  if (!last) return;
+  requireServerAuth(() => window.print());
+};
 
 /* ===== 微信头像式裁切框 ===== */
 const crop = {
@@ -1554,18 +1557,44 @@ $('cropApply').onclick = () => {
 updateSizeLabel(parseInt($('size').value, 10));
 
 
-/* ===== 卡密验密与扣次客户端（接 Cloudflare Workers 后端） ===== */
-const API_BASE = window.location.origin; // 上线部署后端后填入你的 HTTPS 域名，例如 'https://api.yourdomain.com'
-const DEMO_KEY = 'DOU-DEMO-8888';
-const DEMO_TOTAL = 5;
+/* ===== 时效卡密验密客户端（商用收口版 V1.2 · 接 Cloudflare Workers 后端） ===== */
+const API_BASE = location.origin;
+const CODE_RE = /^DOU-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
 
 let authKey = localStorage.getItem('dou_key') || '';
-let remainingCredits = null;
-let unlockedHashes = new Set(JSON.parse(sessionStorage.getItem('dou_unlocked_v2') || '[]'));
+let keyInfo = null; // 仅作倒计时展示缓存；每次解锁与导出均强制向服务端核验
 
-function currentPatternHash() {
-  if (!last) return '';
-  return `${last.W}x${last.H}_${boardSize}_${last.totalBeads}_${last.counts.size}_${$('colors').value}`;
+function getDeviceId() {
+  let id = localStorage.getItem('dou_device_id');
+  if (!id || id.length < 8) {
+    if (window.crypto && crypto.randomUUID) {
+      id = crypto.randomUUID();
+    } else {
+      const arr = new Uint8Array(16);
+      crypto.getRandomValues(arr);
+      id = Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    localStorage.setItem('dou_device_id', id);
+  }
+  return id;
+}
+
+function fmtRemaining(ms) {
+  if (ms <= 0) return '已过期';
+  const totalMin = Math.ceil(ms / 60000);
+  const d = Math.floor(totalMin / 1440);
+  const h = Math.floor((totalMin % 1440) / 60);
+  const m = totalMin % 60;
+  if (d > 0) return `${d}天 ${h}小时`;
+  if (h > 0) return `${h}小时 ${m}分钟`;
+  return `${m}分钟`;
+}
+
+function fmtExpireTime(ts) {
+  if (!ts) return '';
+  const dt = new Date(ts);
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getMonth()+1}月${dt.getDate()}日 ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
 function updateKeyBadge() {
@@ -1573,9 +1602,19 @@ function updateKeyBadge() {
   if (!authKey) {
     btn.textContent = '🔑 输入卡密解锁';
     btn.classList.remove('active');
-  } else if (remainingCredits !== null) {
-    btn.textContent = `🔓 剩余 ${remainingCredits} 次`;
-    btn.classList.add('active');
+    return;
+  }
+  if (keyInfo) {
+    if (!keyInfo.activated) {
+      btn.textContent = `🔑 未激活 · ${keyInfo.durationLabel}`;
+      btn.classList.add('active');
+    } else if (keyInfo.expireAt && Date.now() < keyInfo.expireAt) {
+      btn.textContent = `🔓 剩 ${fmtRemaining(keyInfo.expireAt - Date.now())}`;
+      btn.classList.add('active');
+    } else {
+      btn.textContent = '⏰ 卡密已过期';
+      btn.classList.remove('active');
+    }
   } else {
     btn.textContent = `🔑 ${authKey.slice(0, 9)}…`;
     btn.classList.add('active');
@@ -1584,35 +1623,39 @@ function updateKeyBadge() {
 
 async function apiKeyStatus(code) {
   if (!API_BASE) {
-    if (code === DEMO_KEY) {
-      const used = parseInt(sessionStorage.getItem('dou_demo_used') || '0', 10);
-      return { ok: true, code, total: DEMO_TOTAL, used, remaining: Math.max(0, DEMO_TOTAL - used), demo: true };
-    }
-    return { ok: false, error: '卡密无效（演示环境请使用 DOU-DEMO-8888）' };
+    return { ok: false, error: '验密服务尚未配置，请联系管理员填写后端地址。' };
   }
-  const r = await fetch(`${API_BASE}/api/key/status?code=${encodeURIComponent(code)}`);
+  const r = await fetch(`${API_BASE}/api/key/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
   return await r.json();
 }
 
-async function apiConsumeUnlock(code, patternHash) {
+async function apiActivateOrVerify(code) {
   if (!API_BASE) {
-    if (code !== DEMO_KEY) return { ok: false, error: '卡密无效（演示环境请使用 DOU-DEMO-8888）' };
-    if (unlockedHashes.has(patternHash)) {
-      const used = parseInt(sessionStorage.getItem('dou_demo_used') || '0', 10);
-      return { ok: true, charged: false, remaining: Math.max(0, DEMO_TOTAL - used), demo: true };
-    }
-    const used = parseInt(sessionStorage.getItem('dou_demo_used') || '0', 10);
-    if (used >= DEMO_TOTAL) return { ok: false, error: '该卡密次数已用完，请在平台重新购买。' };
-    const nextUsed = used + 1;
-    sessionStorage.setItem('dou_demo_used', String(nextUsed));
-    return { ok: true, charged: true, remaining: DEMO_TOTAL - nextUsed, demo: true };
+    return { ok: false, error: '验密服务尚未配置，请联系管理员填写后端地址。' };
   }
   const r = await fetch(`${API_BASE}/api/export`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code, patternHash, size: last ? `${last.W}x${last.H}` : '' })
+    body: JSON.stringify({ code, deviceId: getDeviceId() })
   });
   return await r.json();
+}
+
+function renderKeyMetaText(info) {
+  const devText = (info.maxDevices && typeof info.boundDeviceCount === 'number')
+    ? ` · 设备 ${info.boundDeviceCount}/${info.maxDevices}`
+    : '';
+  if (!info.activated) {
+    return `✅ 卡密有效（未激活）· 首次解锁后 <strong>${info.durationLabel}</strong> 内不限次生成${devText}`;
+  }
+  if (info.expireAt && Date.now() < info.expireAt) {
+    return `✅ 有效期内（不限次）· 剩余 <strong>${fmtRemaining(info.expireAt - Date.now())}</strong> · 至 ${fmtExpireTime(info.expireAt)}${devText}`;
+  }
+  return `⏰ 该 ${info.durationLabel} 卡密已过期，请重新获取新卡密`;
 }
 
 function openKeyModal(autoUnlock = false) {
@@ -1620,9 +1663,9 @@ function openKeyModal(autoUnlock = false) {
   $('keyInput').value = authKey;
   $('keyErr').textContent = '';
   $('keyModal').dataset.autoUnlock = autoUnlock ? '1' : '0';
-  if (authKey && remainingCredits !== null) {
+  if (authKey && keyInfo) {
     $('keyMeta').style.display = 'block';
-    $('keyMeta').textContent = `当前卡密：${authKey} · 剩余 ${remainingCredits} 次导出额度`;
+    $('keyMeta').innerHTML = renderKeyMetaText(keyInfo);
   } else {
     $('keyMeta').style.display = 'none';
   }
@@ -1632,54 +1675,80 @@ function closeKeyModal() { $('keyModal').classList.remove('open'); }
 $('openKeyBtn').onclick = () => openKeyModal(false);
 $('keyClose').onclick = closeKeyModal;
 $('keyModal').onclick = e => { if (e.target === $('keyModal')) closeKeyModal(); };
-if ($('fillDemoKey')) $('fillDemoKey').onclick = () => { $('keyInput').value = DEMO_KEY; $('keyErr').textContent = ''; };
+$('keyClearBtn').onclick = () => {
+  authKey = '';
+  keyInfo = null;
+  localStorage.removeItem('dou_key');
+  $('keyInput').value = '';
+  $('keyMeta').style.display = 'none';
+  $('keyErr').textContent = '已清除本机保存的卡密';
+  setViewMode('effect');
+  updateKeyBadge();
+};
 
 $('keyCheckBtn').onclick = async () => {
   const code = $('keyInput').value.trim().toUpperCase();
-  if (!code) { $('keyErr').textContent = '请先输入卡密'; return; }
+  if (!CODE_RE.test(code)) { $('keyErr').textContent = '卡密格式不正确，应为 DOU-XXXX-XXXX'; $('keyMeta').style.display = 'none'; return; }
   $('keyErr').textContent = '';
   try {
     const res = await apiKeyStatus(code);
     if (!res.ok) { $('keyErr').textContent = res.error || '查询失败'; $('keyMeta').style.display = 'none'; return; }
-    authKey = code; remainingCredits = res.remaining;
+    authKey = code;
+    keyInfo = res;
     localStorage.setItem('dou_key', authKey);
     $('keyMeta').style.display = 'block';
-    $('keyMeta').textContent = `✅ 卡密有效 · 总计 ${res.total} 次 · 已用 ${res.used} 次 · 剩余 ${res.remaining} 次${res.demo ? '（本地演示）' : ''}`;
+    $('keyMeta').innerHTML = renderKeyMetaText(res);
     updateKeyBadge();
   } catch (err) {
     $('keyErr').textContent = '网络请求失败，请稍后重试';
   }
 };
 
-async function attemptUnlockCurrentPattern() {
-  if (!last) return;
-  const h = currentPatternHash();
-  if (unlockedHashes.has(h)) { setViewMode('full'); return; }
-  if (!authKey) { openKeyModal(true); return; }
+// 统一服务端验密守卫：每次解锁与每次导出都必须实时校验服务端状态与设备数
+async function requireServerAuth(onOk, showTip = false) {
+  if (!authKey) { openKeyModal(true); return false; }
   try {
-    const res = await apiConsumeUnlock(authKey, h);
+    const res = await apiActivateOrVerify(authKey);
     if (!res.ok) {
-      $('keyErr').textContent = res.error || '解锁失败';
+      if (res.expired && keyInfo) { keyInfo.expireAt = Date.now() - 1; }
+      setViewMode('effect');
+      updateKeyBadge();
+      $('keyErr').textContent = res.error || '卡密校验未通过';
       openKeyModal(true);
-      return;
+      return false;
     }
-    remainingCredits = res.remaining;
-    unlockedHashes.add(h);
-    sessionStorage.setItem('dou_unlocked_v2', JSON.stringify([...unlockedHashes]));
+    keyInfo = {
+      activated: true,
+      expireAt: res.expireAt,
+      durationHours: res.durationHours,
+      durationLabel: res.durationLabel,
+      remainingMs: res.remainingMs,
+      boundDeviceCount: res.boundDeviceCount,
+      maxDevices: res.maxDevices
+    };
     updateKeyBadge();
     closeKeyModal();
-    setViewMode('full');
-    showSaveTip(res.charged
-      ? `🔓 已扣除 1 次解锁完整图纸（剩余 ${res.remaining} 次；当前规格 24h 内重看免扣次）`
-      : `🔓 当前图纸已解锁，本次不重复扣次（剩余 ${res.remaining} 次）`);
+    if (showTip) {
+      showSaveTip(res.justActivated
+        ? `🔓 已激活 ${res.durationLabel} 卡密（设备 ${res.boundDeviceCount}/${res.maxDevices}），至 ${fmtExpireTime(res.expireAt)} 前不限次生成导出`
+        : `🔓 卡密有效（剩 ${fmtRemaining(res.expireAt - Date.now())}，设备 ${res.boundDeviceCount}/${res.maxDevices}）`);
+    }
+    if (typeof onOk === 'function') onOk();
+    return true;
   } catch (err) {
     showNotice('验密服务连接失败，请检查网络或后端地址。', true);
+    return false;
   }
+}
+
+async function attemptUnlockCurrentPattern() {
+  if (!last) return;
+  await requireServerAuth(() => setViewMode('full'), true);
 }
 
 $('keyConfirmBtn').onclick = async () => {
   const code = $('keyInput').value.trim().toUpperCase();
-  if (!code) { $('keyErr').textContent = '请先输入卡密'; return; }
+  if (!CODE_RE.test(code)) { $('keyErr').textContent = '卡密格式不正确，应为 DOU-XXXX-XXXX'; return; }
   authKey = code;
   localStorage.setItem('dou_key', authKey);
   if ($('keyModal').dataset.autoUnlock === '1' && last) {
@@ -1690,10 +1759,17 @@ $('keyConfirmBtn').onclick = async () => {
   }
 };
 
-// 将“带色号图纸”切换和解锁按钮接上卡密守卫
+// 将“带色号图纸”切换和解锁按钮接上服务端实时验密守卫
 $('tabFull').onclick = () => attemptUnlockCurrentPattern();
 $('btnUnlockDemo').onclick = () => attemptUnlockCurrentPattern();
 
+// 页面加载时若已有卡密且已配置后端，自动刷新一次展示状态
+if (authKey && API_BASE && CODE_RE.test(authKey)) {
+  apiKeyStatus(authKey).then(res => {
+    if (res && res.ok) { keyInfo = res; updateKeyBadge(); }
+  }).catch(() => {});
+}
+setInterval(updateKeyBadge, 60000);
 updateKeyBadge();
 
 </script>
