@@ -304,6 +304,12 @@
     font-size: 12px; font-weight: 600; cursor: pointer;
   }
   .crop-btn:hover { background: #f6e6dc; }
+  .change-img-btn {
+    border: none; background: var(--primary); color: #fff;
+    border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .change-img-btn:hover { filter: brightness(1.08); }
   /* 微信头像式裁切弹窗 */
   .modal-mask {
     display: none; position: fixed; inset: 0; z-index: 100;
@@ -468,6 +474,7 @@
         <button type="button" role="tab" id="tabFull" aria-selected="false">带色号图纸</button>
       </div>
       <div class="ws-tools">
+        <button type="button" class="change-img-btn" id="changeImg" style="display:none">🔄 换一张图</button>
         <button type="button" class="crop-btn" id="openCrop" style="display:none">✂️ 裁切头像</button>
         <label><input type="checkbox" id="compareOrig" class="switch" style="width:14px;height:14px"> 看原图</label>
         <label><input type="checkbox" id="actualSize" class="switch" style="width:14px;height:14px"> 放大查看</label>
@@ -731,7 +738,8 @@ function syncPresetBtns(w) {
 
 $('drop').onclick = () => $('file').click();
 $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
-$('file').onchange = e => { if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]); };
+$('file').onchange = e => { if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; };
+  $('changeImg').onclick = () => $('file').click();
 $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('dragover'); };
 $('drop').ondragleave = () => $('drop').classList.remove('dragover');
 $('drop').ondrop = e => {
@@ -757,6 +765,7 @@ function loadFile(f) {
     img = nextImg;
     document.body.classList.add('has-img');
     $('openCrop').style.display = 'inline-block';
+    $('changeImg').style.display = 'inline-block';
     excluded.clear(); highlighted = -1;
     $('drop').innerHTML = '';
     $('drop').appendChild(document.createTextNode('✅ ' + f.name));
