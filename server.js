@@ -60,7 +60,7 @@ function makeCode() {
   const seg = () => Array.from({ length: 4 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
   return `DOU-${seg()}-${seg()}`;
 }
-const formatDuration = h => (h % 24 === 0 && h >= 24) ? `${h / 24} 天` : `${h} 小时`;
+const formatDuration = h => h >= 87600 ? '永久' : (h % 24 === 0 && h >= 24) ? `${h / 24} 天` : `${h} 小时`;
 const normalizeCode = raw => String(raw || '').trim().toUpperCase();
 function appendHistory(rec, action, reason) {
   const list = Array.isArray(rec.history) ? rec.history : [];
@@ -197,7 +197,7 @@ async function handleGenerate(req, res) {
   const shelf = Number(payload.shelfExpireDays ?? 0);
   const maxDev = Number(payload.maxDevices ?? DEFAULT_MAX_DEVICES);
   if (!Number.isInteger(count) || count < 1 || count > 200) return sendJson(res, { ok: false, error: 'count 必须为 1～200 的整数' }, 400);
-  if (!Number.isFinite(hours) || hours < 1 || hours > 8760) return sendJson(res, { ok: false, error: 'durationHours 必须在 1～8760 之间' }, 400);
+  if (!Number.isFinite(hours) || hours < 1 || hours > 876000) return sendJson(res, { ok: false, error: 'durationHours 必须在 1～876000 之间' }, 400);
   if (!Number.isFinite(shelf) || shelf < 0 || shelf > 3650) return sendJson(res, { ok: false, error: 'shelfExpireDays 必须在 0～3650 之间' }, 400);
   if (!Number.isInteger(maxDev) || maxDev < 1 || maxDev > 10) return sendJson(res, { ok: false, error: 'maxDevices 必须为 1～10 的整数' }, 400);
   const note = String(payload.note || '').trim().slice(0, 120);
